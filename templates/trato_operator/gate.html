@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trato Operator — {{ title }}</title>
+  <link rel="icon" type="image/png" href="{{ static_url_for('trato_operator/static', 'image/favicon-32.png') }}">
+  <link href="https://fonts.googleapis.com/css?family=Roboto:400,500,700" rel="stylesheet">
+  <link href="{{ static_url_for('trato_operator/static', 'css/operator.css') }}" rel="stylesheet">
+  <script src="{{ static_url_for('trato_operator/static', 'js/operator_theme.js') }}"></script>
+</head>
+<body class="trato-operator-body">
+  <main class="trato-operator-gate">
+    <img
+      src="{{ static_url_for('trato_operator/static', 'image/operator.png') }}"
+      alt=""
+      width="56"
+      height="56"
+      class="trato-operator-logo"
+    >
+    <h1 class="trato-operator-gate__title">Trato Operator</h1>
+    <p class="trato-operator-gate__lead">{{ lead }}</p>
+    {% if detail %}
+    <p class="trato-operator-gate__detail">{{ detail }}</p>
+    {% endif %}
+    <div class="trato-operator-gate__actions">
+      {% if show_login %}
+      <a class="trato-operator-gate__btn trato-operator-gate__btn--primary" href="/">
+        Log in to LNbits
+      </a>
+      {% endif %}
+      {% if show_extensions %}
+      <a class="trato-operator-gate__btn trato-operator-gate__btn--primary" href="/extensions">
+        Open Extensions
+      </a>
+      {% endif %}
+      <a class="trato-operator-gate__btn" href="/">Back to LNbits</a>
+    </div>
+    {% if hint %}
+    <p class="trato-operator-gate__hint">{{ hint }}</p>
+    {% endif %}
+  </main>
+</body>
+</html>

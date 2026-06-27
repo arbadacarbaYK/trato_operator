@@ -1,0 +1,458 @@
+/* Trato Operator — standalone admin UI; syncs with LNbits dark via body.body--dark */
+
+:root {
+  --op-bg: #f5f6f8;
+  --op-bg-elevated: #ffffff;
+  --op-surface: #ffffff;
+  --op-border: rgba(0, 0, 0, 0.12);
+  --op-text: #263238;
+  --op-muted: #607d8b;
+  --op-link: #00897b;
+  --op-accent: #00897b;
+  --op-warn-bg: rgba(255, 152, 0, 0.12);
+  --op-warn-border: rgba(255, 152, 0, 0.35);
+  --op-warn-text: #e65100;
+  --op-ok-bg: rgba(76, 175, 80, 0.12);
+  --op-ok-border: rgba(76, 175, 80, 0.35);
+  --op-ok-text: #2e7d32;
+  --op-code-bg: rgba(0, 0, 0, 0.06);
+  --op-radius: 12px;
+  --op-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+body.body--dark {
+  --op-bg: #0d1117;
+  --op-bg-elevated: #151b24;
+  --op-surface: #1a222d;
+  --op-border: rgba(109, 141, 173, 0.22);
+  --op-text: rgba(255, 255, 255, 0.92);
+  --op-muted: rgba(255, 255, 255, 0.58);
+  --op-link: #4db6ac;
+  --op-accent: #26a69a;
+  --op-warn-bg: rgba(255, 152, 0, 0.14);
+  --op-warn-border: rgba(255, 183, 77, 0.35);
+  --op-warn-text: #ffb74d;
+  --op-ok-bg: rgba(76, 175, 80, 0.14);
+  --op-ok-border: rgba(129, 199, 132, 0.35);
+  --op-ok-text: #81c784;
+  --op-code-bg: rgba(255, 255, 255, 0.08);
+  --op-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+.trato-operator-body {
+  background:
+    radial-gradient(ellipse 100% 60% at 50% -20%, rgba(38, 166, 154, 0.07), transparent 50%),
+    var(--op-bg);
+  min-height: 100vh;
+  font-family: Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--op-text);
+  margin: 0;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.trato-operator-shell {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.trato-operator-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.trato-operator-topbar__links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.trato-operator-topbar__link {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--op-muted);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--op-border);
+  background: var(--op-surface);
+}
+
+.trato-operator-topbar__link:hover {
+  color: var(--op-link);
+  border-color: var(--op-link);
+}
+
+.trato-operator-tagline {
+  padding-left: 56px;
+  color: var(--op-muted);
+}
+
+.trato-operator-logo {
+  border-radius: 10px;
+  flex-shrink: 0;
+  box-shadow: var(--op-shadow);
+}
+
+.trato-operator-body a {
+  color: var(--op-link);
+}
+
+.trato-op-banner {
+  border-radius: var(--op-radius);
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  border: 1px solid transparent;
+}
+
+.trato-op-banner--warn {
+  background: var(--op-warn-bg);
+  border-color: var(--op-warn-border);
+  color: var(--op-warn-text);
+}
+
+.trato-op-banner--ok {
+  background: var(--op-ok-bg);
+  border-color: var(--op-ok-border);
+  color: var(--op-ok-text);
+}
+
+.trato-op-banner code {
+  background: var(--op-code-bg);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.875em;
+}
+
+.trato-op-card {
+  background: var(--op-surface);
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius);
+  box-shadow: var(--op-shadow);
+  margin-bottom: 16px;
+}
+
+.trato-op-card__section {
+  padding: 16px 18px;
+}
+
+.trato-op-card__section + .trato-op-card__section {
+  border-top: 1px solid var(--op-border);
+}
+
+.trato-op-card__title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 12px;
+  color: var(--op-text);
+}
+
+.trato-op-card__actions {
+  padding: 8px 12px 12px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.trato-op-footer {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--op-muted);
+  margin-top: 24px;
+}
+
+.trato-op-footer code {
+  background: var(--op-code-bg);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.trato-op-dashboard__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trato-op-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.trato-op-stat {
+  background: var(--op-bg);
+  border: 1px solid var(--op-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  min-height: 88px;
+}
+
+.trato-op-stat__value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--op-text);
+}
+
+.trato-op-stat__label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin-top: 4px;
+  color: var(--op-text);
+}
+
+.trato-op-stat__sub {
+  font-size: 0.75rem;
+  margin-top: 2px;
+  color: var(--op-muted);
+}
+
+.trato-op-daemon-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.trato-op-daemon {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--op-border);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: var(--op-bg);
+  color: var(--op-muted);
+}
+
+.trato-op-daemon--ok {
+  border-color: var(--op-ok-border);
+  background: var(--op-ok-bg);
+  color: var(--op-ok-text);
+}
+
+.trato-op-daemon--off {
+  opacity: 0.85;
+}
+
+.trato-op-daemon__meta {
+  font-size: 0.7rem;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.trato-op-platforms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 799px) {
+  .trato-op-stat-grid,
+  .trato-op-daemon-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 479px) {
+  .trato-op-stat-grid,
+  .trato-op-daemon-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Quasar inputs on dark — avoid white-outlined boxes on dark bg */
+body.body--dark .trato-operator-shell .q-field--outlined .q-field__control {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+body.body--dark .trato-operator-shell .q-field--outlined .q-field__control:before {
+  border-color: var(--op-border);
+}
+
+body.body--dark .trato-operator-shell .text-h5,
+body.body--dark .trato-operator-shell .text-subtitle1,
+body.body--dark .trato-operator-shell .text-body2,
+body.body--dark .trato-operator-shell strong {
+  color: var(--op-text);
+}
+
+body.body--dark .trato-operator-shell .text-caption.text-grey-7,
+body.body--dark .trato-operator-shell .text-grey,
+body.body--dark .trato-operator-shell .text-grey-7 {
+  color: var(--op-muted) !important;
+}
+
+body.body--dark .trato-operator-shell .text-negative {
+  color: #ef5350 !important;
+}
+
+/* Gate page (login / admin required) */
+.trato-operator-gate {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 48px 20px 64px;
+  text-align: center;
+}
+
+.trato-operator-gate__title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 16px 0 12px;
+  letter-spacing: -0.02em;
+  color: var(--op-text);
+}
+
+.trato-operator-gate__lead {
+  font-size: 1rem;
+  line-height: 1.5;
+  margin: 0 0 12px;
+  color: var(--op-text);
+}
+
+.trato-operator-gate__detail {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  margin: 0 0 20px;
+  color: var(--op-muted);
+}
+
+.trato-operator-gate__hint {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  margin: 20px 0 0;
+  color: var(--op-muted);
+}
+
+.trato-operator-gate__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.trato-operator-gate__btn {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+  border: 1px solid var(--op-border);
+  color: var(--op-text);
+  background: var(--op-surface);
+}
+
+.trato-operator-gate__btn--primary {
+  background: var(--op-accent);
+  border-color: var(--op-accent);
+  color: #fff;
+}
+
+.trato-operator-gate__btn:hover {
+  filter: brightness(1.06);
+}
+
+@media (max-width: 599px) {
+  .trato-operator-tagline {
+    padding-left: 0;
+  }
+}
+
+.trato-op-disputes-empty {
+  font-size: 0.875rem;
+  color: var(--op-muted);
+  padding: 12px 0;
+}
+
+.trato-op-dispute-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trato-op-dispute-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--op-border);
+  background: var(--op-bg);
+  cursor: pointer;
+  min-height: 56px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.trato-op-dispute-item:hover,
+.trato-op-dispute-item--active {
+  border-color: var(--op-accent);
+  background: var(--op-bg-elevated);
+}
+
+.trato-op-dispute-item__main {
+  min-width: 0;
+  flex: 1;
+}
+
+.trato-op-dispute-item__title {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.trato-op-dispute-detail {
+  border-top: 1px solid var(--op-border);
+}
+
+.trato-op-dispute-timeline {
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.trato-op-dispute-event {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--op-bg);
+  border: 1px solid var(--op-border);
+}
+
+.trato-op-dispute-event--chat {
+  border-left: 3px solid var(--op-accent);
+}
+
+.trato-op-dispute-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trato-op-dispute-actions .q-btn {
+  min-height: 44px;
+}
+
+@media (max-width: 479px) {
+  .trato-op-dispute-actions {
+    flex-direction: column;
+  }
+
+  .trato-op-dispute-actions .q-btn {
+    width: 100%;
+  }
+}

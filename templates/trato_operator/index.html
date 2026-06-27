@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trato Operator</title>
+  <link rel="icon" type="image/png" href="{{ static_url_for('trato_operator/static', 'image/favicon-32.png') }}">
+  <link rel="apple-touch-icon" href="{{ static_url_for('trato_operator/static', 'image/operator-192.png') }}">
+  <link href="https://fonts.googleapis.com/css?family=Roboto:400,500,700" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/quasar@2.14.0/dist/quasar.prod.css" rel="stylesheet">
+  <link href="{{ static_url_for('trato_operator/static', 'css/operator.css') }}" rel="stylesheet">
+  <script src="{{ static_url_for('trato_operator/static', 'js/operator_theme.js') }}"></script>
+</head>
+<body class="trato-operator-body">
+<script>
+  window.TRATO_OPERATOR_USER = {{ user_json | safe }};
+  window.TRATO_OPERATOR_LOGO = {{ static_url_for('trato_operator/static', 'image/operator.png') | tojson }};
+  window.TRATO_OPERATOR_ADMIN_KEY = {{ admin_api_key | tojson }};
+  window.TRATO_OPERATOR_TRATO_IDENTITY_NPUB = {{ trato_identity_npub | tojson }};
+  window.TRATO_OPERATOR_TRATO_IDENTITY_PUBKEY = {{ trato_identity_pubkey | tojson }};
+  window.TRATO_OPERATOR_DEFAULT_RELAYS = {{ default_relays_json | safe }};
+</script>
+{% raw %}
+<div id="vue" class="q-pa-md trato-operator-shell">
+  <div class="trato-operator-topbar">
+    <div class="text-caption text-grey-7">Instance operator · mostrod wrapper</div>
+    <div class="trato-operator-topbar__links">
+      <a class="trato-operator-topbar__link" href="/">LNbits home</a>
+      <a class="trato-operator-topbar__link" href="/trato/">Trato</a>
+    </div>
+  </div>
+
+  <div class="row items-center no-wrap q-mb-xs">
+    <img
+      :src="logoUrl"
+      alt=""
+      width="48"
+      height="48"
+      class="trato-operator-logo q-mr-sm"
+    >
+    <div class="text-h5 text-weight-bold">Trato Operator</div>
+  </div>
+  <div class="text-caption q-mb-lg q-ml-sm trato-operator-tagline">
+    Runs the official mostrod daemon
+  </div>
+
+  <div v-if="!presence.ready && !presence.configured" class="trato-op-banner trato-op-banner--warn">
+    Set your operator pubkey and fee below. Enable mostrod only when the binary is installed.
+  </div>
+  <div v-else-if="presence.configured && !presence.ready" class="trato-op-banner trato-op-banner--warn">
+    Operator configured for this instance (pubkey + fee). Install or enable <code>mostrod</code> for live escrow.
+  </div>
+  <div v-else class="trato-op-banner trato-op-banner--ok">
+    Operator configured — Trato clients on this instance can use your pubkey and fee (kind 38385).
+  </div>
+
+  <div class="trato-op-card trato-op-dashboard">
+    <div class="trato-op-card__section">
+      <div class="trato-op-dashboard__head">
+        <div class="trato-op-card__title q-mb-none">Instance dashboard</div>
+        <q-btn flat dense round icon="refresh" :loading="dashboardLoading" @click="loadDashboard">
+          <q-tooltip>Refresh stats</q-tooltip>
+        </q-btn>
+      </div>
+      <div v-if="dashboardError" class="text-caption text-negative q-mt-sm">{{ dashboardError }}</div>
+      <div class="trato-op-stat-grid q-mt-md">
+        <div class="trato-op-stat">
+          <div class="trato-op-stat__value">{{ dashOrderbookTotal }}</div>
+          <div class="trato-op-stat__label">Relay offers</div>
+          <div class="trato-op-stat__sub">{{ dashOrderbookTakeable }} takeable in Trato</div>
+        </div>
+        <div class="trato-op-stat">
+          <div class="trato-op-stat__value">{{ dashTradesActive }}</div>
+          <div class="trato-op-stat__label">Live active trades</div>
+          <div class="trato-op-stat__sub">{{ dashTradesActiveSub }}</div>
+        </div>
+        <div class="trato-op-stat">
+          <div class="trato-op-stat__value">{{ dashIdentities }}</div>
+          <div class="trato-op-stat__label">Trato traders on instance</div>
+          <div class="trato-op-stat__sub">{{ dashSettingsUsers }} with Trato settings</div>
+        </div>
+        <div class="trato-op-stat">
+          <div class="trato-op-stat__value">{{ dashEscrowLabel }}</div>
+          <div class="trato-op-stat__label">Escrow backend</div>
+          <div class="trato-op-stat__sub">{{ dashFundingSource }}</div>
+        </div>
+      </div>
+      <div class="trato-op-daemon-row q-mt-md">
+        <div class="trato-op-daemon" :class="daemonClass(dashOrderbook.running)">
+          <q-icon :name="dashOrderbook.running ? 'cloud_done' : 'cloud_off'" size="20px"></q-icon>
+          <span>Order book</span>
+          <span class="trato-op-daemon__meta">{{ dashSyncAge }}</span>
+        </div>
+        <div class="trato-op-daemon" :class="daemonClass(dashMessenger.running)">
+          <q-icon :name="dashMessenger.running ? 'forum' : 'forum'" size="20px"></q-icon>
+          <span>Messenger</span>
+          <span class="trato-op-daemon__meta">{{ dashMessenger.handled || 0 }} handled</span>
+        </div>
+        <div class="trato-op-daemon" :class="daemonClass(presence.ready)">
+          <q-icon name="hub" size="20px"></q-icon>
+          <span>Operator</span>
+          <span class="trato-op-daemon__meta">{{ presence.ready ? 'ready' : 'setup' }}</span>
+        </div>
+        <div class="trato-op-daemon" :class="daemonClass(dashMostrod.installed && form.mostrod_enabled)">
+          <q-icon name="terminal" size="20px"></q-icon>
+          <span>mostrod</span>
+          <span class="trato-op-daemon__meta">{{ dashMostrod.installed ? (dashMostrod.version || 'found') : 'missing' }}</span>
+        </div>
+      </div>
+      <div v-if="dashPlatformChips.length" class="trato-op-platforms q-mt-md">
+        <span class="text-caption text-grey-7 q-mr-sm">Platforms on relays</span>
+        <q-chip
+          v-for="chip in dashPlatformChips"
+          :key="chip.name"
+          dense
+          square
+          outline
+          color="teal"
+          size="sm"
+        >{{ chip.label }} {{ chip.count }}</q-chip>
+        <q-chip v-if="dashVerifiedExternal" dense square outline color="blue" size="sm">
+          {{ dashVerifiedExternal }} verified external
+        </q-chip>
+      </div>
+      <div v-if="dashOrderbook.last_error || dashMessenger.last_error" class="text-caption text-negative q-mt-sm">
+        <span v-if="dashOrderbook.last_error">Book: {{ dashOrderbook.last_error }}</span>
+        <span v-if="dashMessenger.last_error"> · Messenger: {{ dashMessenger.last_error }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="trato-op-card trato-op-disputes">
+    <div class="trato-op-card__section">
+      <div class="trato-op-dashboard__head">
+        <div class="trato-op-card__title q-mb-none">Open disputes</div>
+        <q-btn flat dense round icon="refresh" :loading="disputesLoading" @click="loadDisputes">
+          <q-tooltip>Refresh disputes</q-tooltip>
+        </q-btn>
+      </div>
+      <div class="text-caption text-grey-7 q-mt-xs q-mb-sm">
+        Trades in dispute on this instance (demo practice + live trades routed to your operator pubkey).
+        Foreign-operator disputes are not shown here.
+      </div>
+      <div v-if="disputesError" class="text-caption text-negative q-mb-sm">{{ disputesError }}</div>
+      <div v-if="!disputes.length && !disputesLoading" class="trato-op-disputes-empty">
+        No open disputes — good sign.
+      </div>
+      <div v-else class="trato-op-dispute-list q-mt-sm">
+        <div
+          v-for="d in disputes"
+          :key="d.order_id"
+          class="trato-op-dispute-item"
+          :class="{ 'trato-op-dispute-item--active': selectedDispute && selectedDispute.order_id === d.order_id }"
+          @click="openDispute(d.order_id)"
+        >
+          <div class="trato-op-dispute-item__main">
+            <div class="trato-op-dispute-item__title">
+              {{ d.fiat_amount ? d.fiat_amount + ' ' + d.fiat_code : d.fiat_code }}
+              <q-chip v-if="d.demo" dense size="sm" color="blue-2" text-color="blue-10">Demo</q-chip>
+              <q-chip v-if="d.dispute_taken" dense size="sm" outline color="teal">Taken</q-chip>
+            </div>
+            <div class="text-caption text-grey-7">
+              {{ d.side }} · {{ d.role }} · {{ formatSatsShort(d.amount_sats) }}
+            </div>
+          </div>
+          <q-icon name="chevron_right" size="20px" class="text-grey-6"></q-icon>
+        </div>
+      </div>
+    </div>
+    <div v-if="disputeDetail" class="trato-op-card__section trato-op-dispute-detail">
+      <div class="trato-op-card__title">Dispute detail</div>
+      <div class="text-body2 q-mb-sm">
+        <strong>{{ disputeDetail.order.fiat_amount || '—' }} {{ disputeDetail.order.fiat_code }}</strong>
+        · {{ disputeDetail.order.side }} ({{ disputeDetail.order.role }})
+        <q-chip v-if="disputeDetail.order.demo" dense size="sm" color="blue-2" text-color="blue-10" class="q-ml-xs">Demo</q-chip>
+      </div>
+      <div v-if="disputeDetail.order.demo" class="text-caption text-grey-7 q-mb-sm">
+        Demo disputes can be resolved here (release to buyer or refund seller). Live escrow moves require mostrod.
+      </div>
+      <div v-else class="trato-op-banner trato-op-banner--warn q-mb-sm">
+        Live dispute — chat here is mirrored to the trader timeline. Escrow release/refund must be done in mostrod.
+      </div>
+      <div class="trato-op-dispute-timeline q-mb-md">
+        <div
+          v-for="(e, i) in disputeDetail.events"
+          :key="i"
+          class="trato-op-dispute-event"
+          :class="'trato-op-dispute-event--' + (e.direction || 'system')"
+        >
+          <span class="text-caption text-grey-7">{{ disputeEventLabel(e) }}</span>
+          <div class="text-body2">{{ disputeEventText(e) }}</div>
+        </div>
+      </div>
+      <div class="row q-col-gutter-sm q-mb-sm">
+        <div class="col-grow">
+          <q-input
+            v-model="disputeMessage"
+            type="textarea"
+            autogrow
+            dense
+            outlined
+            :dark="quasarDark"
+            label="Message to trader"
+            rows="2"
+          ></q-input>
+        </div>
+      </div>
+      <div class="trato-op-dispute-actions">
+        <q-btn
+          v-if="!disputeTaken"
+          color="primary"
+          no-caps
+          label="Take dispute"
+          :loading="disputeActing"
+          @click="takeSelectedDispute"
+        ></q-btn>
+        <q-btn
+          outline
+          color="primary"
+          no-caps
+          label="Send message"
+          :disable="!disputeMessage.trim()"
+          :loading="disputeActing"
+          @click="sendDisputeMessage"
+        ></q-btn>
+        <q-btn
+          v-if="disputeDetail.order.demo"
+          unelevated
+          color="green-7"
+          no-caps
+          label="Release to buyer"
+          :loading="disputeActing"
+          @click="resolveDispute('release')"
+        ></q-btn>
+        <q-btn
+          v-if="disputeDetail.order.demo"
+          flat
+          color="red-7"
+          no-caps
+          label="Refund seller"
+          :loading="disputeActing"
+          @click="resolveDispute('refund')"
+        ></q-btn>
+      </div>
+    </div>
+  </div>
+
+  <div class="trato-op-card trato-op-fee-note">
+    <div class="trato-op-card__section">
+      <div class="trato-op-card__title">Who earns trade fees?</div>
+      <div class="text-body2">
+        The <strong>Mostro operator</strong> whose pubkey creates the hold invoice publishes a
+        <code>fee</code> tag (kind 38385, typically ~0.6%). That operator earns the escrow fee
+        when trades settle — not LNbits extension install sats, and not your node liquidity unless
+        <em>you</em> run that operator on this instance.
+      </div>
+      <div class="text-caption text-grey-7 q-mt-sm">
+        Trades on foreign operators → they earn. Trades routed to <strong>your</strong> mostrod here
+        → you earn (minus optional Mostro dev fund % in mostrod config). Users paying hold invoices
+        via NWC use their own channels; your phoenixd/LND backs operator escrow volume.
+      </div>
+    </div>
+  </div>
+
+  <div class="trato-op-card">
+    <div class="trato-op-card__section">
+      <div class="trato-op-card__title">Status</div>
+      <div class="text-body2">
+        mostrod: <strong>{{ presence.mostrod.installed ? 'found' : 'missing' }}</strong>
+        · enabled: {{ form.mostrod_enabled ? 'yes' : 'no' }}
+        <span v-if="presence.mostrod.version"> · {{ presence.mostrod.version }}</span>
+      </div>
+      <div v-if="presence.mostrod.error && form.mostrod_enabled" class="text-caption text-negative q-mt-xs">
+        {{ presence.mostrod.error }}
+      </div>
+      <div v-else-if="presence.mostrod.error && !form.mostrod_enabled" class="text-caption text-grey-7 q-mt-xs">
+        {{ presence.mostrod.error }} — leave “Enable operator” off until installed, or set the dev stub path below.
+      </div>
+    </div>
+  </div>
+
+  <div class="trato-op-card">
+    <div class="trato-op-card__section">
+      <div class="trato-op-card__title">Settings</div>
+      <q-input v-model="form.operator_name" label="Operator display name" outlined dense :dark="quasarDark" class="q-mb-sm"></q-input>
+      <q-input v-model="form.operator_pubkey" label="Operator Nostr pubkey (hex or npub)" outlined dense :dark="quasarDark" class="q-mb-xs"></q-input>
+      <q-btn
+        v-if="tratoIdentityNpub || tratoIdentityPubkey"
+        flat
+        dense
+        no-caps
+        color="primary"
+        class="q-mb-sm"
+        label="Copy pubkey from my Trato profile"
+        @click="useTratoIdentity"
+      >
+        <q-tooltip>Fills the operator pubkey from your Trato user npub (convenience only — the daemon routes escrow, it does not trade)</q-tooltip>
+      </q-btn>
+      <div v-if="tratoIdentityNpub" class="text-caption text-grey-7 q-mb-sm">
+        Your Trato user npub (copy only — operator does not trade): {{ tratoIdentityNpub }}
+      </div>
+      <q-input v-model.number="form.fee_fraction" type="number" step="0.001" min="0" max="0.05"
+        label="Trade fee fraction (e.g. 0.006 = 0.6%)" outlined dense :dark="quasarDark" class="q-mb-sm"></q-input>
+      <q-input v-model="form.mostrod_path" label="mostrod binary path (optional)" outlined dense :dark="quasarDark" class="q-mb-sm"></q-input>
+      <q-input v-model="relaysText" type="textarea" label="Nostr relays (one per line)" outlined dense :dark="quasarDark" rows="3" class="q-mb-sm"></q-input>
+      <q-toggle v-model="form.mostrod_enabled" label="Enable operator daemon (requires mostrod binary)" :dark="quasarDark"></q-toggle>
+    </div>
+    <div class="trato-op-card__actions">
+      <q-btn color="primary" no-caps label="Save" :loading="saving" @click="save"></q-btn>
+    </div>
+  </div>
+
+  <div class="trato-op-footer">
+    Protocol: <a href="https://mostro.network/protocol/" target="_blank" rel="noopener">mostro.network/protocol</a>
+    · Avatars in Trato use <a href="https://robohash.org" target="_blank" rel="noopener">RoboHash</a> (separate project).
+    · Mostro dev fund: configure <code>dev_fee_percent</code> in mostrod (not LNbits install sats).
+  </div>
+</div>
+{% endraw %}
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/quasar@2.14.0/dist/quasar.umd.prod.js"></script>
+<script>
+const user = window.TRATO_OPERATOR_USER || null
+const adminKey =
+  window.TRATO_OPERATOR_ADMIN_KEY ||
+  (user && user.wallets && user.wallets[0] ? user.wallets[0].adminkey : null)
+const defaultRelays =
+  window.TRATO_OPERATOR_DEFAULT_RELAYS ||
+  [
+    'wss://relay.mostro.network',
+    'wss://relay.damus.io',
+    'wss://nostr.wine',
+    'wss://relay.nostr.net',
+  ]
+
+const app = Vue.createApp({
+  data() {
+    return {
+      logoUrl: window.TRATO_OPERATOR_LOGO || '',
+      quasarDark: !!window.__TRATO_OP_DARK__,
+      tratoIdentityNpub: window.TRATO_OPERATOR_TRATO_IDENTITY_NPUB || '',
+      tratoIdentityPubkey: window.TRATO_OPERATOR_TRATO_IDENTITY_PUBKEY || '',
+      presence: { ready: false, configured: false, mostrod: {} },
+      form: {
+        fee_fraction: 0.006,
+        relays: [],
+        mostrod_path: '',
+        mostrod_enabled: false,
+        operator_name: '',
+        operator_pubkey: '',
+      },
+      relaysText: '',
+      saving: false,
+      dashboard: {},
+      dashboardLoading: false,
+      dashboardError: '',
+      dashboardTimer: null,
+      disputes: [],
+      disputesLoading: false,
+      disputesError: '',
+      selectedDispute: null,
+      disputeDetail: null,
+      disputeMessage: '',
+      disputeActing: false,
+    }
+  },
+  computed: {
+    disputeTaken() {
+      return Boolean(
+        this.disputeDetail &&
+          this.disputeDetail.order &&
+          (this.disputeDetail.order.dispute_taken ||
+            (this.selectedDispute && this.selectedDispute.dispute_taken))
+      )
+    },
+    dashOrderbook() {
+      return (this.dashboard && this.dashboard.orderbook) || {}
+    },
+    dashMessenger() {
+      return (this.dashboard && this.dashboard.messenger) || {}
+    },
+    dashEscrow() {
+      return (this.dashboard && this.dashboard.escrow) || {}
+    },
+    dashInstance() {
+      return (this.dashboard && this.dashboard.instance) || {}
+    },
+    dashMostrod() {
+      return (this.dashboard && this.dashboard.mostrod_probe) || {}
+    },
+    dashOrderbookTotal() {
+      return this.dashOrderbook.total != null ? this.dashOrderbook.total : '—'
+    },
+    dashOrderbookTakeable() {
+      return this.dashOrderbook.takeable != null ? this.dashOrderbook.takeable : '—'
+    },
+    dashTradesActive() {
+      return this.dashInstance.trades_active != null ? this.dashInstance.trades_active : '—'
+    },
+    dashTradesActiveSub() {
+      const total = this.dashInstance.trades_total
+      const demoActive = this.dashInstance.trades_active_demo
+      const parts = []
+      if (demoActive != null && demoActive > 0) {
+        parts.push(`${demoActive} practice (demo)`)
+      }
+      if (total != null) {
+        parts.push(`${total} stored — all wallets on this server`)
+      }
+      return parts.length ? parts.join(' · ') : '—'
+    },
+    dashTradesTotal() {
+      return this.dashInstance.trades_total != null ? this.dashInstance.trades_total : '—'
+    },
+    dashIdentities() {
+      return this.dashInstance.identities != null ? this.dashInstance.identities : '—'
+    },
+    dashSettingsUsers() {
+      return this.dashInstance.settings_users != null ? this.dashInstance.settings_users : '—'
+    },
+    dashEscrowLabel() {
+      return this.dashEscrow.hold_invoices_supported ? 'Hold OK' : 'Demo only'
+    },
+    dashFundingSource() {
+      return this.dashEscrow.funding_source || '—'
+    },
+    dashVerifiedExternal() {
+      const n = this.dashOrderbook.verified_external
+      return n != null && n > 0 ? n : 0
+    },
+    dashSyncAge() {
+      const ts = this.dashOrderbook.last_sync
+      if (!ts) return 'syncing…'
+      const sec = Math.max(0, Math.floor(Date.now() / 1000 - ts))
+      if (sec < 90) return `${sec}s ago`
+      return `${Math.floor(sec / 60)}m ago`
+    },
+    dashPlatformChips() {
+      const platforms = this.dashOrderbook.platforms || {}
+      const labels = {
+        mostro: 'Mostro',
+        robosats: 'RoboSats',
+        peach: 'Peach',
+        lnp2pbot: 'lnp2pbot',
+        hodlhodl: 'HodlHodl',
+      }
+      return Object.entries(platforms)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(([name, count]) => ({
+          name,
+          count,
+          label: labels[name] || name,
+        }))
+    },
+    dashDisputesOpen() {
+      const d = (this.dashboard && this.dashboard.disputes) || {}
+      return d.open != null ? d.open : '—'
+    },
+  },
+  methods: {
+    formatSatsShort(n) {
+      const v = Number(n)
+      if (!v || v <= 0) return 'market'
+      if (v >= 1000000) return (v / 1000000).toFixed(2) + 'M sats'
+      if (v >= 1000) return Math.round(v / 1000) + 'k sats'
+      return v + ' sats'
+    },
+    disputeEventLabel(e) {
+      const dir = e.direction || 'system'
+      if (dir === 'chat') return 'Chat'
+      if (dir === 'in') return 'Incoming'
+      if (dir === 'out') return 'Outgoing'
+      return 'Note'
+    },
+    disputeEventText(e) {
+      if (e.kind === 'chat' || e.direction === 'chat') return e.payload || ''
+      if (e.kind === 'note' && e.payload) return e.payload
+      return e.kind + (e.payload ? ': ' + e.payload : '')
+    },
+    relayLinesFromSettings(relays) {
+      const list = relays && relays.length ? relays : defaultRelays
+      return list.join('\n')
+    },
+    useTratoIdentity() {
+      this.form.operator_pubkey =
+        this.tratoIdentityNpub || this.tratoIdentityPubkey || this.form.operator_pubkey
+      Quasar.Notify.create({
+        message: 'Filled operator pubkey from your Trato profile (for copying only).',
+        color: 'positive',
+      })
+    },
+    daemonClass(ok) {
+      return ok ? 'trato-op-daemon--ok' : 'trato-op-daemon--off'
+    },
+    loadDashboard() {
+      if (!adminKey) {
+        this.dashboardError = 'Log in with a wallet to load instance stats.'
+        return
+      }
+      this.dashboardLoading = true
+      this.dashboardError = ''
+      fetch('/trato_operator/api/v1/dashboard', {
+        headers: { 'X-Api-Key': adminKey },
+      })
+        .then(async r => {
+          if (!r.ok) throw new Error((await r.json()).detail || r.statusText)
+          return r.json()
+        })
+        .then(d => {
+          this.dashboard = d
+          if (d.operator) this.presence = d.operator
+        })
+        .catch(e => {
+          this.dashboardError = String(e.message || e)
+        })
+        .finally(() => {
+          this.dashboardLoading = false
+        })
+    },
+    loadDisputes() {
+      if (!adminKey) {
+        this.disputesError = 'Log in with a wallet to load disputes.'
+        return
+      }
+      this.disputesLoading = true
+      this.disputesError = ''
+      fetch('/trato_operator/api/v1/disputes', {
+        headers: { 'X-Api-Key': adminKey },
+      })
+        .then(async r => {
+          if (!r.ok) throw new Error((await r.json()).detail || r.statusText)
+          return r.json()
+        })
+        .then(d => {
+          this.disputes = d.disputes || []
+        })
+        .catch(e => {
+          this.disputesError = String(e.message || e)
+        })
+        .finally(() => {
+          this.disputesLoading = false
+        })
+    },
+    openDispute(orderId) {
+      this.selectedDispute = this.disputes.find(d => d.order_id === orderId) || null
+      this.disputeDetail = null
+      this.disputeMessage = ''
+      if (!adminKey) return
+      fetch('/trato_operator/api/v1/disputes/' + encodeURIComponent(orderId), {
+        headers: { 'X-Api-Key': adminKey },
+      })
+        .then(async r => {
+          if (!r.ok) throw new Error((await r.json()).detail || r.statusText)
+          return r.json()
+        })
+        .then(d => {
+          this.disputeDetail = d
+        })
+        .catch(e => {
+          Quasar.Notify.create({ message: String(e.message || e), color: 'negative' })
+        })
+    },
+    takeSelectedDispute() {
+      if (!this.selectedDispute) return
+      this.disputeActing = true
+      fetch(
+        '/trato_operator/api/v1/disputes/' +
+          encodeURIComponent(this.selectedDispute.order_id) +
+          '/take',
+        { method: 'POST', headers: { 'X-Api-Key': adminKey } }
+      )
+        .then(async r => {
+          if (!r.ok) throw new Error((await r.json()).detail || r.statusText)
+          return r.json()
+        })
+        .then(d => {
+          this.disputeDetail = d
+          this.loadDisputes()
+          Quasar.Notify.create({ message: 'Dispute taken', color: 'positive' })
+        })
+        .catch(e => Quasar.Notify.create({ message: String(e.message || e), color: 'negative' }))
+        .finally(() => {
+          this.disputeActing = false
+        })
+    },
+    sendDisputeMessage() {
+      if (!this.selectedDispute || !this.disputeMessage.trim()) return
+      this.disputeActing = true
+      fetch(
+        '/trato_operator/api/v1/disputes/' +
+          encodeURIComponent(this.selectedDispute.order_id) +
+          '/message',
+        {
+          method: 'POST',
+          headers: { 'X-Api-Key': adminKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: this.disputeMessage.trim() }),
+        }
+      )
+        .then(async r => {
+          if (!r.ok) throw new Error((await r.json()).detail || r.statusText)
+          return r.json()
+        })
+        .then(d => {
+          this.disputeDetail = d
+          this.disputeMessage = ''
+        })
+        .catch(e => Quasar.Notify.create({ message: String(e.message || e), color: 'negative' }))
+        .finally(() => {
+          this.disputeActing = false
+        })
+    },
+    resolveDispute(resolution) {
+      if (!this.selectedDispute) return
+      this.disputeActing = true
+      fetch(
+        '/trato_operator/api/v1/disputes/' +
+          encodeURIComponent(this.selectedDispute.order_id) +
+          '/resolve',
+        {
+          method: 'POST',
+          headers: { 'X-Api-Key': adminKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ resolution: resolution }),
+        }
+      )
+        .then(async r => {
+          if (!r.ok) throw new Error((await r.json()).detail || r.statusText)
+          return r.json()
+        })
+        .then(() => {
+          this.disputeDetail = null
+          this.selectedDispute = null
+          this.loadDisputes()
+          this.loadDashboard()
+          Quasar.Notify.create({ message: 'Dispute resolved', color: 'positive' })
+        })
+        .catch(e => Quasar.Notify.create({ message: String(e.message || e), color: 'negative' }))
+        .finally(() => {
+          this.disputeActing = false
+        })
+    },
+    load() {
+      fetch('/trato_operator/api/v1/presence')
+        .then(async r => {
+          if (!r.ok) throw new Error((await r.json()).detail || r.statusText)
+          return r.json()
+        })
+        .then(d => { this.presence = d })
+        .catch(e => {
+          Quasar.Notify.create({
+            message: 'Could not load operator status: ' + (e.message || e),
+            color: 'negative',
+          })
+        })
+      if (!adminKey) return
+      fetch('/trato_operator/api/v1/settings', { headers: { 'X-Api-Key': adminKey } })
+        .then(async r => {
+          if (!r.ok) throw new Error((await r.json()).detail || r.statusText)
+          return r.json()
+        })
+        .then(d => {
+          this.form = Object.assign(this.form, d)
+          this.relaysText = this.relayLinesFromSettings(d.relays)
+        })
+        .catch(e => {
+          Quasar.Notify.create({
+            message: 'Could not load operator settings: ' + (e.message || e),
+            color: 'negative',
+          })
+        })
+    },
+    save() {
+      if (!adminKey) {
+        Quasar.Notify.create({
+          message: 'No wallet admin key — log in to LNbits first.',
+          color: 'warning',
+        })
+        return
+      }
+      if (!this.form.operator_pubkey || !String(this.form.operator_pubkey).trim()) {
+        Quasar.Notify.create({
+          message: 'Set an operator pubkey (or click “Copy pubkey from my Trato profile”).',
+          color: 'warning',
+        })
+        return
+      }
+      this.saving = true
+      const relays = this.relaysText.split('\n').map(s => s.trim()).filter(Boolean)
+      const body = Object.assign({}, this.form, {
+        relays: relays.length ? relays : defaultRelays,
+      })
+      fetch('/trato_operator/api/v1/settings', {
+        method: 'PUT',
+        headers: { 'X-Api-Key': adminKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+        .then(async r => {
+          if (!r.ok) throw new Error((await r.json()).detail || r.statusText)
+          return r.json()
+        })
+        .then(() => {
+          Quasar.Notify.create({ message: 'Operator settings saved', color: 'positive' })
+          this.load()
+        })
+        .catch(e => Quasar.Notify.create({ message: String(e.message || e), color: 'negative' }))
+        .finally(() => { this.saving = false })
+    },
+  },
+  mounted() {
+    this.load()
+    this.loadDashboard()
+    this.loadDisputes()
+    this.dashboardTimer = setInterval(() => {
+      this.loadDashboard()
+      this.loadDisputes()
+    }, 45000)
+  },
+  beforeUnmount() {
+    if (this.dashboardTimer) clearInterval(this.dashboardTimer)
+  },
+})
+
+app.use(Quasar, {
+  plugins: {
+    Dark: Quasar.Dark,
+    Notify: Quasar.Notify,
+  },
+})
+Quasar.Dark.set(!!window.__TRATO_OP_DARK__)
+app.mount('#vue')
+</script>
+</body>
+</html>
