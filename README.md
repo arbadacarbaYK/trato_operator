@@ -50,10 +50,10 @@ on relays (including demo gap-fill visibility for operators).
 
 Practice (demo) trades are stored in SQLite but are **not** Lightning escrow load.
 
-![Trato Operator dashboard](docs/screenshots/operator.png)
+![Trato Operator dashboard](../docs/screenshots/operator.png)
 
 Install **Trato** (client) on the same host so users can trade; this extension is
-the operator/admin side only. Client UI screenshots: [`https://github.com/arbadacarbaYK/trato/blob/main/README.md`](https://github.com/arbadacarbaYK/trato/blob/main/README.md#screenshots).
+the operator/admin side only. Client UI screenshots: [`../trato/README.md`](../trato/README.md#screenshots).
 
 ## Disputes (coordinator)
 
@@ -94,12 +94,12 @@ Confirm hold-invoice support after install: Trato **Settings** or
 
 ## Uninstall / stuck trades
 
-See [`https://github.com/arbadacarbaYK/trato/blob/main/docs/ADMIN_UNINSTALL.md`](https://github.com/arbadacarbaYK/trato/blob/main/docs/ADMIN_UNINSTALL.md) — live hold-invoice
+See [`../docs/ADMIN_UNINSTALL.md`](../docs/ADMIN_UNINSTALL.md) — live hold-invoice
 funds are on the **operator + Lightning node**, not inside the extension zip.
 
 ## More detail
 
-- [`docs/OPERATOR_AND_WALLETS.md`](docs/OPERATOR_AND_WALLETS.md) — phoenixd,
+- [`../docs/OPERATOR_AND_WALLETS.md`](../docs/OPERATOR_AND_WALLETS.md) — phoenixd,
   NWC, fees, architecture
-- [`https://github.com/arbadacarbaYK/trato/blob/main/README.md`](https://github.com/arbadacarbaYK/trato/blob/main/README.md) — client extension & funding matrix
-- Developers: [`https://github.com/arbadacarbaYK/trato`](https://github.com/arbadacarbaYK/trato)
+- [`../trato/README.md`](../trato/README.md) — client extension & funding matrix
+- Developers: [`../SETUP_INSTRUCTIONS.md`](../SETUP_INSTRUCTIONS.md)

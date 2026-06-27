@@ -3,7 +3,7 @@
   "short_description": "Run mostrod + LND hold-invoice escrow on this host — not phoenixd alone.",
   "tile": "/trato_operator/static/image/operator.png",
   "contributors": ["arbadacarba"],
-  "version": "0.2.1",
+  "version": "0.2.2",
   "min_lnbits_version": "1.0.0",
   "payment_hash": ""
 }
